@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Neon Game Center</title>
+<style>
+:root{
+  --bg:#0a0a0a;
+  --blue:#00ffff;
+  --red:#ff2975;
+  --green:#00ff87;
+  --purple:#b300ff;
+  --yellow:#fffd38;
+  --neon-blue:0 0 8px #00ffff,0 0 20px #00ffff,0 0 30px #00ffff;
+  --neon-red:0 0 8px #ff2975,0 0 20px #ff2975,0 0 30px #ff2975;
+  --neon-green:0 0 8px #00ff87,0 0 20px #00ff87,0 0 30px #00ff87;
+  --neon-purple:0 0 8px #b300ff,0 0 20px #b300ff,0 0 30px #b300ff;
+  --neon-yellow:0 0 8px #fffd38,0 0 20px #fffd38,0 0 30px #fffd38;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh;}
+.screen{display:none;width:100%;max-width:900px;padding:20px;overflow:auto;}
+.active{display:block;}
+/* Menu */
+#menu{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;text-align:center;}
+#menu h1{font-size:50px;color:var(--blue);text-shadow: var(--neon-blue),0 0 30px #00ffff,0 0 60px #00ffff;}
+.menu-btn{width:300px;padding:18px 30px;font-size:24px;border:none;border-radius:15px;font-weight:bold;cursor:pointer;transition:0.3s;box-shadow:0 0 5px #fff;}
+.menu-btn:hover{transform:scale(1.08);}
+.bomb-btn{background:var(--red);color:#fff;box-shadow:var(--neon-red);}
+.ttt-btn{background:var(--blue);color:#000;box-shadow:var(--neon-blue);}
+.react-btn{background:var(--green);color:#000;box-shadow:var(--neon-green);}
+
+/* Game wrapper */
+.game{background:#111;border-radius:20px;box-shadow:0 0 30px rgba(255,255,255,0.1);padding:25px;text-align:center;}
+.back-btn{margin-top:20px;padding:10px 20px;font-size:18px;border:none;border-radius:12px;font-weight:bold;cursor:pointer;background:#222;color:#fff;box-shadow:0 0 15px #fff;transition:0.3s;}
+.back-btn:hover{transform:scale(1.05);}
+
+/* Tic Tac Toe */
+#tttGame .board{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:20px;}
+#tttGame .cell{background:#222;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:60px;font-weight:900;color:transparent;cursor:pointer;position:relative;height:140px;transition:0.2s;}
+#tttGame .cell.x{color:var(--blue);text-shadow:var(--neon-blue);}
+#tttGame .cell.o{color:var(--red);text-shadow:var(--neon-red);}
+#tttGame .message{margin-top:20px;font-size:22px;color:var(--yellow);text-shadow:var(--neon-yellow);}
+#tttGame .scoreboard{margin-top:20px;display:flex;justify-content:space-around;}
+#tttGame .score{padding:8px 12px;border-radius:10px;background:#222;font-weight:bold;font-size:18px;box-shadow:0 0 8px #fff;}
+#tttGame button{padding:10px 16px;border-radius:12px;font-weight:bold;cursor:pointer;font-size:18px;transition:0.3s;margin:5px;}
+#tttGame .restart-btn{background:var(--red);color:#fff;box-shadow:var(--neon-red);}
+#tttGame .undo-btn{background:var(--blue);color:#fff;box-shadow:var(--neon-blue);}
+#tttGame .dare-box{margin-top:25px;padding:18px;border:2px dashed #555;border-radius:15px;display:none;background:#111;color:#fff;text-shadow:0 0 5px #fff;}
+#tttGame .done-btn{background:var(--green);color:#000;box-shadow:var(--neon-green);}
+
+/* Bomb Game */
+#bombGame h1{color:var(--red);text-shadow:var(--neon-red);}
+#bombGame .player{display:inline-block;width:120px;height:120px;background:#222;border-radius:15px;margin:10px;font-size:22px;line-height:120px;text-align:center;box-shadow:0 0 10px #fff;}
+#bombGame .player.active{box-shadow:0 0 20px var(--yellow);transform:scale(1.1);}
+#bombGame #timer,#bombGame #statusBomb,#bombGame #dare{margin-top:20px;font-size:22px;}
+
+/* Reaction Game PvP */
+#reactGame h1{color:var(--purple);text-shadow:var(--neon-purple);}
+#reactGame #shape{width:120px;height:120px;border-radius:20px;background:#fff;display:none;box-shadow:0 0 25px #fff;position:absolute;transition:0.3s;}
+#reactGame .scoreboard{display:flex;justify-content:space-around;margin-top:25px;font-size:20px;}
+#reactGame button{margin-top:25px;padding:12px 24px;border-radius:12px;font-weight:bold;cursor:pointer;background:var(--green);color:#000;box-shadow:var(--neon-green);transition:0.3s;}
+#reactGame button:hover{transform:scale(1.05);}
+#reactGame #status{margin-top:180px;font-size:22px;text-align:center;color:var(--yellow);text-shadow:var(--neon-yellow);}
+#reactGame #roundInfo{margin-top:10px;font-size:18px;color:var(--blue);}
+</style>
+</head>
+<body>
+
+<!-- Menu -->
+<div id="menu" class="screen active">
+  <h1>🎮 Neon Game Center 🎮</h1>
+  <button class="menu-btn bomb-btn" onclick="openScreen('bombGame')">💣 Bomb Pass Dare</button>
+  <button class="menu-btn ttt-btn" onclick="openScreen('tttGame')">❌⭕ Neon Tic Tac Toe</button>
+  <button class="menu-btn react-btn" onclick="openScreen('reactGame')">⚡ Reaction Challenge</button>
+</div>
+
+<!-- Tic Tac Toe -->
+<div id="tttGame" class="screen">
+  <div class="game">
+    <h1>❌⭕ Neon Tic Tac Toe</h1>
+    <div class="board" id="board"></div>
+    <div class="message" id="statusTTT">Turn: <strong id="turnLabel">Blue (X)</strong></div>
+    <div class="scoreboard">
+      <div class="score" id="blueScore">Blue (X): 0</div>
+      <div class="score" id="redScore">Red (O): 0</div>
+      <div class="score" id="tieScore">Ties: 0</div>
+    </div>
+    <div class="controls">
+      <button class="undo-btn" id="undoBtn">Undo</button>
+      <button class="restart-btn" id="restartBtn">Restart</button>
+    </div>
+    <div class="dare-box" id="dareBox">
+      <p id="dareText"></p>
+      <button class="done-btn" id="doneBtn">Done ✅</button>
+    </div>
+    <button class="back-btn" onclick="backToMenu()">⬅ Back</button>
+  </div>
+</div>
+
+<!-- Bomb Game -->
+<div id="bombGame" class="screen">
+  <div class="game">
+    <h1>💣 Bomb Pass Dare</h1>
+    <div id="statusBomb">Press Start to begin!</div>
+    <div id="timer">Time: 0</div>
+    <div id="players">
+      <div id="p1" class="player">P1<br>(Q)</div>
+      <div id="p2" class="player">P2<br>(P)</div>
+    </div>
+    <div id="dare"></div>
+    <button onclick="startBomb()">Start Game</button>
+    <br><button class="back-btn" onclick="backToMenu()">⬅ Back</button>
+  </div>
+</div>
+
+<!-- Reaction Game PvP -->
+<div id="reactGame" class="screen">
+  <div class="game">
+    <h1>⚡ Reaction Challenge PvP</h1>
+    <div id="shape"></div>
+    <div id="status">Press Start to begin!</div>
+    <div class="scoreboard">
+      <div>Player 1 (A): <span id="p1Score">0</span></div>
+      <div>Player 2 (P): <span id="p2Score">0</span></div>
+    </div>
+    <div id="roundInfo">Round: 0 / 10</div>
+    <button id="startReactBtn">Start Game</button>
+    <button class="back-btn" onclick="backToMenu()">⬅ Back</button>
+  </div>
+</div>
+
+<script>
+// --- Screen Navigation ---
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function backToMenu(){showScreen('menu');}
+function openScreen(id){showScreen(id);}
+
+// ================== Tic Tac Toe ==================
+const boardEl=document.getElementById('board');
+const statusTTT=document.getElementById('statusTTT');
+const turnLabel=document.getElementById('turnLabel');
+const dareBox=document.getElementById('dareBox');
+const dareText=document.getElementById('dareText');
+const doneBtn=document.getElementById('doneBtn');
+const blueScoreEl=document.getElementById('blueScore');
+const redScoreEl=document.getElementById('redScore');
+const tieScoreEl=document.getElementById('tieScore');
+
+let board=Array(9).fill(null),current='X',locked=false,history=[],scores={X:0,O:0,T:0};
+const daresTTT=["Do 10 jumping jacks!","Sing a funny song!","Spin around 5 times!","Do a silly dance!","Say a tongue twister 3 times!","Make a funny face!","Hop on one leg 10 times!","Do 5 push-ups!"];
+const winSound=new Audio("https://assets.mixkit.co/sfx/preview/mixkit-winning-notification-2016.mp3");
+
+function createBoard(){boardEl.innerHTML='';for(let i=0;i<9;i++){const cell=document.createElement('div');cell.className='cell';cell.dataset.index=i;cell.addEventListener('click',onCellClick);boardEl.appendChild(cell);}}
+function onCellClick(){if(locked) return; const idx=this.dataset.index; if(board[idx]) return; history.push([...board]); place(idx,current); const winner=checkWinner(board); if(winner){endRound(winner);return;} if(board.every(Boolean)){endRound('T');return;} current=current==='X'?'O':'X'; updateTurnLabel();}
+function place(idx,player){board[idx]=player; const cell=boardEl.querySelector(`[data-index='${idx}']`); cell.classList.remove('x','o'); cell.classList.add(player==='X'?'x':'o'); cell.style.color=player==='X'? 'var(--blue)':'var(--red)'; cell.textContent=player;}
+function checkWinner(b){const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];for(const [a,b1,c] of lines){if(b[a]&&b[a]===b[b1]&&b[a]===b[c]) return b[a];}return null;}
+function endRound(result){locked=true;if(result==='T'){statusTTT.innerHTML="It's a Tie!";scores.T++;tieScoreEl.textContent=`Ties: ${scores.T}`;} else{statusTTT.innerHTML=(result==='X'?"Blue (X) Wins!":"Red (O) Wins!");scores[result]++; if(result==='X') blueScoreEl.textContent=`Blue (X): ${scores.X}`; else redScoreEl.textContent=`Red (O): ${scores.O}`; winSound.play(); const loser=result==='X'?'O':'X'; showDare(loser);}}
+function showDare(loser){const randomDare=daresTTT[Math.floor(Math.random()*daresTTT.length)]; dareText.textContent=(loser==='X'?"Blue (X)":"Red (O)")+"'s dare: "+randomDare; dareBox.style.display='block';}
+doneBtn.addEventListener('click',()=>{dareBox.style.display='none';resetBoard();});
+document.getElementById('restartBtn').addEventListener('click',()=>{scores={X:0,O:0,T:0};blueScoreEl.textContent="Blue (X): 0";redScoreEl.textContent="Red (O): 0";tieScoreEl.textContent="Ties: 0";resetBoard();});
+document.getElementById('undoBtn').addEventListener('click',()=>{if(history.length&&!locked){board=history.pop();redrawBoard();}});
+function resetBoard(){board=Array(9).fill(null);locked=false;history=[];current=Math.random()>0.5?'X':'O';updateTurnLabel();redrawBoard();}
+function redrawBoard(){boardEl.querySelectorAll('.cell').forEach((c,i)=>{c.className='cell';if(board[i]==='X'){c.classList.add('x');c.style.color='var(--blue)';c.textContent='X';}else if(board[i]==='O'){c.classList.add('o');c.style.color='var(--red)';c.textContent='O';}else{c.textContent='';}});}
+function updateTurnLabel(){turnLabel.textContent=(current==='X')?'Blue (X)':'Red (O)';}
+createBoard();updateTurnLabel();
+
+// ================== Bomb Game ==================
+const bombPlayers=["p1","p2"];
+const bombKeys={Q:"p1",P:"p2"};
+let currentBomb=null,timerBomb=0,countdownBomb=null;
+const daresBomb=["Do 10 jumping jacks 🤸","Sing a song loudly 🎤","Dance for 30 seconds 💃","Say the alphabet backwards 🔤","Act like a monkey 🐒","Do 5 push-ups 💪","Pretend to be a robot 🤖","Spin around 10 times 🌀","Make a funny face 😜","Shout the first word that comes to your mind 📢"];
+const winSoundBomb=new Audio("https://assets.mixkit.co/sfx/preview/mixkit-winning-notification-2016.mp3");
+function startBomb(){currentBomb=bombPlayers[Math.floor(Math.random()*bombPlayers.length)]; timerBomb=10; updateBomb(); runBombTimer();}
+function runBombTimer(){clearInterval(countdownBomb); countdownBomb=setInterval(()=>{timerBomb--; updateBomb(); if(timerBomb<=0){clearInterval(countdownBomb); giveDareBomb(currentBomb); winSoundBomb.play();}},1000);}
+function updateBomb(){document.getElementById("timer").textContent=`Time: ${timerBomb}`; document.querySelectorAll("#bombGame .player").forEach(p=>p.classList.remove("active")); if(currentBomb) document.getElementById(currentBomb).classList.add("active");}
+function giveDareBomb(player){let randomDare=daresBomb[Math.floor(Math.random()*daresBomb.length)]; document.getElementById("statusBomb").textContent=`${player.toUpperCase()} exploded 💥!`; document.getElementById("dare").textContent=`👉 Dare: ${randomDare}`;}
+document.addEventListener("keydown", e=>{if(!currentBomb||timerBomb<=0) return; const key=e.key.toUpperCase(); if(bombKeys[key]===currentBomb){let idx=bombPlayers.indexOf(currentBomb); let nextIdx=(idx+1)%bombPlayers.length; currentBomb=bombPlayers[nextIdx]; updateBomb();}});
+
+// ================== Reaction Game PvP ==================
+const shapeReact=document.getElementById('shape');
+const statusReact=document.getElementById('status');
+const p1ScoreReact=document.getElementById('p1Score');
+const p2ScoreReact=document.getElementById('p2Score');
+const roundInfoReact=document.getElementById('roundInfo');
+const startReactBtn=document.getElementById('startReactBtn');
+
+let p1R=0,p2R=0,roundR=0,shapesInRoundR=0,maxShapesPerRoundR=5,totalRoundsR=10,shapeVisibleR=false,acceptingInputR=false,delayR=2000;
+
+function startReactionGame(){p1R=0;p2R=0;roundR=0;p1ScoreReact.textContent=0;p2ScoreReact.textContent=0;nextRoundR();}
+function nextRoundR(){roundR++;shapesInRoundR=0;roundInfoReact.textContent=`Round: ${roundR} / ${totalRoundsR}`;statusReact.textContent="Get ready!";delayR=2000-(roundR-1)*150;setTimeout(showShapeR,1000);}
+function showShapeR(){const x=Math.random()*(window.innerWidth-150);const y=Math.random()*(window.innerHeight-150);shapeReact.style.left=x+'px';shapeReact.style.top=y+'px';shapeReact.style.display='block';shapeVisibleR=true;acceptingInputR=true;setTimeout(()=>{if(shapeVisibleR){shapeReact.style.display='none';shapeVisibleR=false;shapesInRoundR++;checkRoundR();}},1500);}
+function checkRoundR(){if(shapesInRoundR<maxShapesPerRoundR){setTimeout(showShapeR,delayR);}else{let winner='';if(p1R>p2R) winner='Player 1 wins the round!'; else if(p2R>p1R) winner='Player 2 wins the round!'; else winner='Round tied!'; statusReact.textContent=winner;if(roundR<totalRoundsR){setTimeout(nextRoundR,2000);}else{let finalWinner='';if(p1R>p2R) finalWinner='🎉 Player 1 wins the game!';else if(p2R>p1R) finalWinner='🎉 Player 2 wins the game!';else finalWinner="🤝 The game is tied!";setTimeout(()=>{statusReact.textContent=finalWinner;},2000);}}}
+
+document.addEventListener('keydown', e=>{
+  if(!acceptingInputR||!shapeVisibleR) return;
+  const key=e.key.toLowerCase();
+  if(key==='a'){p1R++;p1ScoreReact.textContent=p1R;shapeReact.style.display='none';shapeVisibleR=false;acceptingInputR=false;shapesInRoundR++;checkRoundR();statusReact.textContent="Player 1 scored!";}
+  else if(key==='p'){p2R++;p2ScoreReact.textContent=p2R;shapeReact.style.display='none';shapeVisibleR=false;acceptingInputR=false;shapesInRoundR++;checkRoundR();statusReact.textContent="Player 2 scored!";}
+});
+startReactBtn.addEventListener('click',startReactionGame);
+</script>
+</body>
+</html>
